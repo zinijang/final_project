@@ -1,0 +1,76 @@
+# 전부 한 번에 켜기:  docker compose up --build
+# 끄기:              docker compose down
+# 값은 .env 에서 읽어요 (.env.example 을 복사해서 만드세요)
+
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+    ports: ["3306:3306"]
+    volumes: ["dbdata:/var/lib/mysql"]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      retries: 20
+
+  # ───── 가짜 마켓 (외부 회사 역할) ─────
+  # 각 마켓은 server.js 를 만든 뒤 주석(#)을 풀어 주세요.
+  # market-coupang:
+  #   image: node:20-alpine
+  #   working_dir: /app
+  #   volumes: ["./mock-markets/coupang:/app"]
+  #   environment: { PORT: 4001 }
+  #   command: node server.js
+  #   ports: ["4001:4001"]
+  # market-naver:
+  #   image: node:20-alpine
+  #   working_dir: /app
+  #   volumes: ["./mock-markets/naver:/app"]
+  #   environment: { PORT: 4002 }
+  #   command: node server.js
+  #   ports: ["4002:4002"]
+  # market-elevenst:
+  #   image: node:20-alpine
+  #   working_dir: /app
+  #   volumes: ["./mock-markets/elevenst:/app"]
+  #   environment: { PORT: 4003 }
+  #   command: node server.js
+  #   ports: ["4003:4003"]
+  # market-gmarket:
+  #   image: node:20-alpine
+  #   working_dir: /app
+  #   volumes: ["./mock-markets/gmarket:/app"]
+  #   environment: { PORT: 4004 }
+  #   command: node server.js
+  #   ports: ["4004:4004"]
+  # market-musinsa:
+  #   image: node:20-alpine
+  #   working_dir: /app
+  #   volumes: ["./mock-markets/musinsa:/app"]
+  #   environment: { PORT: 4005 }
+  #   command: node server.js
+  #   ports: ["4005:4005"]
+
+  # ───── 우리 서비스 ─────
+  backend:
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: mysql+pymysql://root:${MYSQL_ROOT_PASSWORD}@db:3306/${MYSQL_DATABASE}
+    volumes: ["./backend:/app"]
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    ports: ["8000:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  frontend:
+    build: ./frontend
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+    ports: ["3000:3000"]
+    depends_on: [backend]
+
+volumes:
+  dbdata:

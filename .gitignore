@@ -1,0 +1,25 @@
+# 비밀 값 (절대 올리지 않기)
+.env
+.env.*
+!.env.example
+
+# 가짜 마켓 저장 데이터 (각자 컴퓨터마다 다름)
+mock-markets/**/data.json
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+npm-debug.log*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# 에디터·OS
+.vscode/
+.idea/
+.DS_Store
